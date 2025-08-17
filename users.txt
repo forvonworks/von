@@ -1,0 +1,28 @@
+User ID: 7968570881
+Full Name: Avazbekov Salohiddin
+Age: 16
+Phone: +998953375868
+English Level: C1
+Signup Date: 2025-08-16T18:57:47.810509
+------------------------------
+User ID: 5606197640
+Full Name: Jalalov Hamidillo
+Age: 17
+Phone: +998930944608
+English Level: C1
+Signup Date: 2025-08-16T19:01:27.547961
+------------------------------
+User ID: 7968570881
+Full Name: yu
+Age: 11
+Phone: 66666666
+English Level: C1
+Signup Date: 2025-08-17T00:06:38.913179
+------------------------------
+User ID: 7968570881
+Full Name: cool macgreger
+Age: 11
+Phone: 191919191
+English Level: C1
+Signup Date: 2025-08-17T00:09:57.181646
+------------------------------
