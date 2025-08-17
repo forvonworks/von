@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 FULLNAME, AGE, PHONE, ENGLISH_LEVEL, JOIN_CHANNEL, CONFIRM = range(6)
 
 # Channel ID
-CHANNEL_ID = "@youth_center_chartak"  # Replace with your channel
+CHANNEL_ID = "@youth_center_chartak"
 
 # Get the directory where the script is located
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -101,6 +101,7 @@ async def check_membership(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     try:
         chat_member = await context.bot.get_chat_member(CHANNEL_ID, user_id)
         if chat_member.status in ["member", "administrator", "creator"]:
+            # Show summary and confirm button
             summary = (
                 f"Full Name: {context.user_data['fullname']}\n"
                 f"Age: {context.user_data['age']}\n"
@@ -127,9 +128,12 @@ async def confirm_signup(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     user_id = query.from_user.id
     try:
         logger.info(f"Attempting to save user data for user_id: {user_id}")
+        # Connect to SQLite database in the script directory
         db_path = os.path.join(SCRIPT_DIR, "users.db")
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
+        
+        # Insert user data into the database
         cursor.execute("""
             INSERT OR REPLACE INTO users (user_id, fullname, age, phone, english_level, signup_date)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -141,10 +145,13 @@ async def confirm_signup(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             context.user_data["english_level"],
             datetime.now().isoformat()
         ))
+        
+        # Commit the database transaction
         conn.commit()
         logger.info(f"User data saved successfully to database for user_id: {user_id}")
         conn.close()
-
+        
+        # Save user data to text file
         users_txt_path = os.path.join(SCRIPT_DIR, "users.txt")
         user_data = (
             f"User ID: {user_id}\n"
@@ -158,10 +165,11 @@ async def confirm_signup(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         with open(users_txt_path, "a") as f:
             f.write(user_data)
         logger.info(f"User data saved successfully to text file for user_id: {user_id}")
-
+        
         await query.message.reply_text(
             "You have been signed up successfully. Press /weeklyschedule to find out about our upcoming sessions."
         )
+        # Clear user data
         context.user_data.clear()
         return ConversationHandler.END
     except Exception as e:
@@ -186,20 +194,13 @@ async def save_feedback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         context.user_data["awaiting_feedback"] = False
 
 async def weeklyschedule(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Send the weekly schedule image from the script directory with debug logging."""
+    """Send the weekly schedule image from the script directory."""
     query = update.callback_query
     schedule_image = os.path.join(SCRIPT_DIR, "schedule.jpg")
-    logger.info(f"Checking schedule image at: {schedule_image}")
     if os.path.exists(schedule_image):
-        logger.info("Schedule image found, attempting to send.")
-        try:
-            with open(schedule_image, "rb") as photo:
-                await query.message.reply_photo(photo=photo, caption="Here is this week's schedule!")
-        except Exception as e:
-            logger.error(f"Error sending image: {e}")
-            await query.message.reply_text("Error sending schedule image. Please try again later.")
+        with open(schedule_image, "rb") as photo:
+            await query.message.reply_photo(photo=photo, caption="Here is this week's schedule!")
     else:
-        logger.error("Schedule image not found.")
         await query.message.reply_text("Schedule image not found. Please try again later.")
 
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -214,6 +215,7 @@ async def error_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
 def main() -> None:
     """Run the bot."""
+    # Initialize SQLite database in the script directory
     db_path = os.path.join(SCRIPT_DIR, "users.db")
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
@@ -230,10 +232,12 @@ def main() -> None:
     conn.commit()
     conn.close()
 
-    application = Application.builder().token(os.getenv("8393881163:AAFmxH_atXyVctxudIhGxJHFMUy14xeMrNQ")).build()
+    # Start the application
+    application = Application.builder().token("7483755848:AAHh5NwlbOm83J2yy1b789GhGOaKVEmYQH4").build()  # Replace with your token
 
     print("Bot is running...")
 
+    # Conversation handler for signup
     conv_handler = ConversationHandler(
         entry_points=[CallbackQueryHandler(button_callback, pattern="^signup$")],
         states={
@@ -247,12 +251,14 @@ def main() -> None:
         fallbacks=[CommandHandler("cancel", cancel)],
     )
 
+    # Add handlers
     application.add_handler(CommandHandler("start", start))
     application.add_handler(conv_handler)
     application.add_handler(CallbackQueryHandler(button_callback, pattern="^(feedback|weeklyschedule)$"))
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, save_feedback))
     application.add_error_handler(error_handler)
 
+    # Start the bot
     application.run_polling()
 
 if __name__ == "__main__":
