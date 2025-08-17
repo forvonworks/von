@@ -230,7 +230,7 @@ def main() -> None:
     conn.commit()
     conn.close()
 
-    application = Application.builder().token(os.getenv("BOT_TOKEN")).build()
+    application = Application.builder().token(os.getenv("8393881163:AAFmxH_atXyVctxudIhGxJHFMUy14xeMrNQ")).build()
 
     print("Bot is running...")
 
